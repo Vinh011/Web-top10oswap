@@ -1,0 +1,16 @@
+node_modules/
+dist/
+# Only ignore *our* real env files, not the intentional decoy at
+# backend/public/.env (that one is lab content and must stay tracked).
+/.env
+/backend/.env
+/frontend/.env
+*.log
+npm-debug.log*
+.DS_Store
+db_data/
+.vscode/
+*.local
+# Bao cao word & ban PDF trung o thu muc goc
+*.docx
+/Bao_Cao_Do_An_VulnLab_OWASP_Top10.pdf

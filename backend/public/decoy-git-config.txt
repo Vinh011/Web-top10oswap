@@ -1,0 +1,11 @@
+[core]
+	repositoryformatversion = 0
+	filemode = false
+	bare = false
+[remote "origin"]
+	url = https://example.invalid/vulnlab-decoy-repo.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+# This file should never be reachable over HTTP in a real deployment.
+# It's served here (at /static/.git/config, see mountExposedStatic) on
+# purpose for the A05 "exposed .git" lab. Deliberately NOT a real nested
+# .git directory on disk — that would confuse git tooling on this repo.

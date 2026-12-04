@@ -1,0 +1,71 @@
+name: vulnlab
+
+# =============================================================================
+# ⚠️  INTENTIONALLY VULNERABLE STACK — LOCAL TRAINING USE ONLY.
+# Every port below binds to 127.0.0.1 on purpose. Never change these to
+# 0.0.0.0 or publish them through a router/NAT/cloud security group.
+# See README.md for full safety guidance.
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vulnlab-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vulnlab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vulnlab_password}
+      POSTGRES_DB: ${POSTGRES_DB:-vulnlab}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - vulnlab_db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vulnlab}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Deliberately has NO `ports:` mapping — it must be unreachable from the
+  # host machine / your browser. It's only reachable from other containers on
+  # the docker network, which is exactly what the A10 SSRF lab abuses.
+  internal-service:
+    build: ./internal-service
+    container_name: vulnlab-internal-service
+    restart: unless-stopped
+    environment:
+      INTERNAL_FLAG: ${FLAG_A10_SSRF:-FLAG{a10_ssrf_reached_internal_service}}
+
+  backend:
+    build: ./backend
+    container_name: vulnlab-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      internal-service:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DATABASE_URL: postgres://${POSTGRES_USER:-vulnlab}:${POSTGRES_PASSWORD:-vulnlab_password}@db:5432/${POSTGRES_DB:-vulnlab}
+      JWT_SECRET: vulnlab-secret-2024
+      JWT_WEAK_SECRET_A02: supersecret
+      INTERNAL_SERVICE_URL: http://internal-service:9090
+    ports:
+      - "127.0.0.1:5000:5000"
+
+  frontend:
+    build: ./frontend
+    container_name: vulnlab-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE: http://localhost:5000
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  vulnlab_db_data:

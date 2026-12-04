@@ -1,0 +1,22 @@
+{
+  "name": "vulnlab-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VulnLab intentionally-vulnerable API — local security training only.",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.11.5",
+
+    "lodash": "4.17.4",
+    "node-serialize": "0.0.4"
+  }
+}
