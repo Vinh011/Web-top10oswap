@@ -1,6 +1,6 @@
 # Báo Cáo PoC — Project Pen (OWASP Top 10)
 
-> Báo cáo PoC kèm giải thích nguyên nhân, cách khai thác, hình ảnh minh chứng (27 ảnh) và cách khắc phục. Toàn bộ chạy trên **lab cục bộ (Docker) cố tình chứa lỗ hổng**, dữ liệu giả lập, chỉ dùng cho học tập.
+> Báo cáo PoC kèm giải thích nguyên nhân, cách khai thác, hình ảnh minh chứng (34 ảnh) và cách khắc phục. Toàn bộ chạy trên **lab cục bộ (Docker) cố tình chứa lỗ hổng**, dữ liệu giả lập, chỉ dùng cho học tập.
 >
 > Base URL API: `http://127.0.0.1:<port>/api/challenges/<challenge-id>/...`
 
@@ -16,6 +16,11 @@
   - [A02-2: Dump & bẻ khoá mật khẩu MD5 không salt](#a02-2-dump--bẻ-khoá-mật-khẩu-md5-không-salt)
   - [A02-3: Giả mạo JWT bằng secret yếu](#a02-3-giả-mạo-jwt-bằng-secret-yếu)
   - [A02-4: IV tĩnh + thiếu MAC — Bit-flip token AES-CTR](#a02-4-iv-tĩnh--thiếu-mac--bit-flip-token-aes-ctr)
+- [A03 — Injection](#a03--injection)
+  - [A03-1: SQL Injection — Bypass đăng nhập](#a03-1-sql-injection--bypass-đăng-nhập)
+  - [A03-2: Command Injection — Tính năng Ping](#a03-2-command-injection--tính-năng-ping)
+  - [A03-3: UNION-based SQLi — Rút dữ liệu bảng bí mật](#a03-3-union-based-sqli--rút-dữ-liệu-bảng-bí-mật)
+  - [A03-4: Blind Boolean SQLi — Trích flag từng ký tự](#a03-4-blind-boolean-sqli--trích-flag-từng-ký-tự)
 
 ---
 
@@ -278,9 +283,109 @@ print(c.hex())
 
 ---
 
+## A03 — Injection
+
+### A03-1: SQL Injection — Bypass đăng nhập
+
+**Mã nguồn:** [`a03-sqli-login.js`](./backend/src/routes/a03-sqli-login.js)
+
+**Nguyên nhân:** `POST /login` ghép trực tiếp `username` và `password` vào chuỗi SQL (`SELECT id, username, role FROM app_users WHERE username = '${username}' AND password_md5 = md5('${password}')`) thay vì dùng parameterized query. Ký tự `'` kết hợp comment `--` làm vô hiệu hoá phần kiểm tra mật khẩu.
+
+**Khai thác:**
+1. Gửi `POST /login` với `username: "admin' -- "` và `password` bất kỳ (`"anything"`).
+2. Câu SQL thực thi trở thành `... WHERE username = 'admin' -- ' AND password_md5 = md5('anything')`, phần sau `--` bị bỏ qua.
+3. Server trả về JWT của tài khoản `admin` kèm flag.
+
+**Minh chứng:**
+
+![A03-1 - Hình 1](./docs/images/poc/a03-1_01.png)
+
+*Giải thích (Bước 1 — Chèn payload bypass đăng nhập):* Gửi `POST /api/challenges/a03-sqli-login/login` với `username: "admin' -- "` và `password: "anything"`. Trường `queryExecuted` trong response cho thấy điều kiện `AND password_md5 = ...` đã bị comment bỏ qua hoàn toàn, giúp đăng nhập thẳng vào tài khoản `admin` (`role: admin`) và nhận `FLAG{a03_sqli_auth_bypass_classic}`.
+
+**Khắc phục:** Sử dụng parameterized query / prepared statement (`pool.query('SELECT ... WHERE username = $1 AND ...', [username, ...])`); không nối chuỗi trực tiếp từ input người dùng; không trả `queryExecuted` hay chi tiết lỗi SQL ra response.
+
+---
+
+### A03-2: Command Injection — Tính năng Ping
+
+**Mã nguồn:** [`a03-cmd-injection.js`](./backend/src/routes/a03-cmd-injection.js)
+
+**Nguyên nhân:** `POST /ping` nối thẳng `req.body.host` vào chuỗi lệnh shell (`ping -c 1 -W 2 ${host}`) và thực thi qua `child_process.exec()`. Các ký tự điều khiển shell như `;`, `&&`, `|` cho phép chèn và chạy lệnh hệ điều hành tuỳ ý.
+
+**Khai thác:**
+1. Gửi `POST /ping` với `host: "127.0.0.1"` để quan sát hành vi ping bình thường.
+2. Chèn dấu `;` kèm lệnh đọc file flag: `host: "127.0.0.1 ; cat /app/flags/a03-cmd-injection.txt"`.
+3. Server thực thi cả hai lệnh và trả về nội dung file flag trong `output`.
+
+**Minh chứng:**
+
+![A03-2 - Hình 1](./docs/images/poc/a03-2_01.png)
+
+*Giải thích (Bước 1 — Kiểm tra hành vi gốc):* Gửi `POST /api/challenges/a03-cmd-injection/ping` với `{"host": "127.0.0.1"}`, thấy server chạy đúng lệnh `ping -c 1 -W 2 127.0.0.1` và trả về `output` từ stdout của hệ điều hành.
+
+![A03-2 - Hình 2](./docs/images/poc/a03-2_02.png)
+
+*Giải thích (Bước 2 — Chèn lệnh đọc file flag):* Gửi `{"host": "127.0.0.1 ; cat /app/flags/a03-cmd-injection.txt"}`. Do `exec()` chạy qua shell, lệnh `cat` được thực thi nối tiếp sau `ping`, in ra `FLAG{a03_command_injection_via_ping}` ngay trong trường `output`.
+
+**Khắc phục:** Không gọi shell (`exec`); dùng `execFile('ping', ['-c', '1', '-W', '2', host])` hoặc `spawn` với mảng tham số (`shell: false`), kết hợp kiểm tra chặt định dạng IP/hostname (allowlist) trước khi xử lý.
+
+---
+
+### A03-3: UNION-based SQLi — Rút dữ liệu bảng bí mật
+
+**Mã nguồn:** [`a03-sqli-union.js`](./backend/src/routes/a03-sqli-union.js)
+
+**Nguyên nhân:** `GET /product-search` nối trực tiếp tham số `q` vào mệnh đề `LIKE '%${q}%'`. Truy vấn gốc `SELECT id, name, price FROM products ...` trả về 3 cột, cho phép dùng `UNION SELECT` với 3 cột tương ứng để đọc dữ liệu từ bảng khác (`app_secrets`).
+
+**Khai thác:**
+1. Gọi `GET /product-search?q=mug` để quan sát cấu trúc câu SQL (`3` cột `id, name, price`) qua `queryExecuted`.
+2. Gửi payload `q=zzz' UNION SELECT id, secret, 0 FROM app_secrets--` để ghép kết quả từ bảng `app_secrets` vào kết quả tìm kiếm.
+3. Đọc flag trong cột `name` của mảng `results`.
+
+**Minh chứng:**
+
+![A03-3 - Hình 1](./docs/images/poc/a03-3_01.png)
+
+*Giải thích (Bước 1 — Xác định cấu trúc truy vấn):* Gọi `GET /api/challenges/a03-sqli-union/product-search?q=mug`, quan sát `queryExecuted` là `SELECT id, name, price FROM products WHERE name LIKE '%mug%' ORDER BY id` — xác nhận truy vấn trả về đúng 3 cột (`id`, `name`, `price`).
+
+![A03-3 - Hình 2](./docs/images/poc/a03-3_02.png)
+
+*Giải thích (Bước 2 — Khai thác UNION SELECT rút dữ liệu):* Gửi `q=zzz' UNION SELECT id, secret, 0 FROM app_secrets--`. Phần `zzz'` đóng chuỗi `LIKE` (không khớp sản phẩm nào), `UNION SELECT` trích xuất toàn bộ bảng `app_secrets` vào cột `name` của `results`, thu được `FLAG{a03_union_based_sqli_data_exfiltration}` (cùng dữ liệu bí mật của bài blind).
+
+**Khắc phục:** Dùng parameterized query cho mệnh đề `LIKE` (`WHERE name LIKE $1` với tham số `` `%${q}%` ``); giới hạn quyền tài khoản DB (least privilege) để không truy cập được bảng nhạy cảm; tắt thông báo lỗi SQL và `queryExecuted` ở môi trường production.
+
+---
+
+### A03-4: Blind Boolean SQLi — Trích flag từng ký tự
+
+**Mã nguồn:** [`a03-sqli-blind.js`](./backend/src/routes/a03-sqli-blind.js)
+
+**Nguyên nhân:** `GET /check-username` nối thẳng `u` vào câu lệnh `SELECT 1 FROM app_users WHERE username = '${u}'` nhưng chỉ trả về `{ exists: true/false }` (1 bit thông tin), không trả dữ liệu hay lỗi SQL. Kẻ tấn công vẫn có thể chèn biểu thức điều kiện `AND (...)` để suy luận từng ký tự của dữ liệu bí mật.
+
+**Khai thác:**
+1. Gửi `GET /check-username?u=alice` để xác nhận `alice` tồn tại (`exists: true`).
+2. Chèn điều kiện kiểm tra mã ASCII từng vị trí `i` của `secret` trong `app_secrets`:
+   `alice' AND (SELECT ascii(substring(secret,i,1)) FROM app_secrets WHERE name='a03-blind')=c--`
+3. Viết script PowerShell lặp qua từng vị trí `i = 1..45` và mã ASCII `33..126`; mỗi khi API trả `exists: true` thì ghép ký tự `[char]$c` vào chuỗi cho tới khi thu đủ flag.
+
+**Minh chứng:**
+
+![A03-4 - Hình 1](./docs/images/poc/a03-4_01.png)
+
+*Giải thích (Bước 1 — Xác nhận kênh phản hồi Boolean):* Gọi `GET /api/challenges/a03-sqli-blind/check-username?u=alice`, server trả về `200 OK` với `{"exists": true}` — xác nhận `alice` có tồn tại và có thể dùng làm vế đúng (`TRUE`) để kiểm tra các điều kiện `AND` nối thêm.
+
+![A03-4 - Hình 2](./docs/images/poc/a03-4_02.png)
+
+*Giải thích (Bước 2 — Chạy script tự động trích xuất từng ký tự):* Chạy vòng lặp PowerShell gọi `Invoke-RestMethod` tới `/check-username` với payload `ascii(substring(secret,$i,1))=$c` cho từng vị trí và từng ký tự ASCII `33..126`. Khi `$res.exists` là `true`, script ghi nhận ký tự khớp và ghép dần thành công chuỗi `FLAG{a03_blind_boolean_sqli_char_by_char}`.
+
+**Khắc phục:** Dùng parameterized query (`pool.query('SELECT 1 FROM app_users WHERE username = $1', [u])`); bổ sung rate limiting để hạn chế brute-force tự động từng ký tự.
+
+---
+
 ## Tổng kết bài học
 
 | Nhóm | Bài học chính |
 |---|---|
 | A01 | Kiểm tra quyền **phía server** cho từng đối tượng và chức năng; deny by default; không tin dữ liệu/header từ client. |
 | A02 | Encoding ≠ encryption; dùng hash mật khẩu chuyên dụng; secret mạnh và bảo mật; dùng mã hoá có xác thực (AEAD). |
+| A03 | Luôn dùng **parameterized query** cho SQL; tránh gọi shell (`exec`), dùng `execFile`/allowlist cho lệnh hệ thống; áp dụng least privilege cho DB. |
