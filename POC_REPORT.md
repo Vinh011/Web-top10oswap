@@ -1,6 +1,6 @@
 # Báo Cáo PoC — Project Pen (OWASP Top 10)
 
-> Báo cáo PoC kèm giải thích nguyên nhân, cách khai thác, hình ảnh minh chứng (88 ảnh) và cách khắc phục. Toàn bộ chạy trên **lab cục bộ (Docker) cố tình chứa lỗ hổng**, dữ liệu giả lập, chỉ dùng cho học tập.
+> Báo cáo PoC kèm giải thích nguyên nhân, cách khai thác, hình ảnh minh chứng (96 ảnh) và cách khắc phục. Toàn bộ chạy trên **lab cục bộ (Docker) cố tình chứa lỗ hổng**, dữ liệu giả lập, chỉ dùng cho học tập.
 >
 > Base URL API: `http://127.0.0.1:<port>/api/challenges/<challenge-id>/...`
 
@@ -46,6 +46,10 @@
   - [A09-1: Log Injection — Chèn dòng log giả bằng xuống dòng](#a09-1-log-injection--chèn-dòng-log-giả-bằng-xuống-dòng)
   - [A09-2: So sánh: Không log vs Có log & cảnh báo](#a09-2-so-sánh-không-log-vs-có-log--cảnh-báo)
   - [A09-3: Điều tra log — Tìm IP đã xâm nhập](#a09-3-điều-tra-log--tìm-ip-đã-xâm-nhập)
+- [A10 — Server-Side Request Forgery (SSRF)](#a10--server-side-request-forgery-ssrf)
+  - [A10-1: SSRF tới endpoint nội bộ chỉ cho loopback](#a10-1-ssrf-tới-endpoint-nội-bộ-chỉ-cho-loopback)
+  - [A10-2: SSRF — Với tới service nội bộ qua tính năng tải ảnh](#a10-2-ssrf--với-tới-service-nội-bộ-qua-tính-năng-tải-ảnh)
+  - [A10-3: Vượt denylist SSRF bằng biến thể địa chỉ IP](#a10-3-vượt-denylist-ssrf-bằng-biến-thể-địa-chỉ-ip)
 
 ---
 
@@ -952,6 +956,89 @@ print(c.hex())
 
 ---
 
+## A10 — Server-Side Request Forgery (SSRF)
+
+### A10-1: SSRF tới endpoint nội bộ chỉ cho loopback
+
+**Mã nguồn:** [`a10-ssrf-localhost.js`](./backend/src/routes/a10-ssrf-localhost.js)
+
+**Nguyên nhân:** `POST /fetch` tải về URL do client cung cấp mà không kiểm tra/chặn địa chỉ loopback (`127.0.0.0/8`, `localhost`). Trong khi đó, `/internal/metrics` chỉ cho phép truy cập từ địa chỉ loopback — traffic từ trình duyệt bên ngoài đi qua Docker gateway sẽ bị chặn, nhưng request do chính backend tự fetch qua `http://localhost:5000/...` lại mang IP nguồn là loopback nên vượt qua kiểm tra.
+
+**Khai thác:**
+1. Gửi `POST /fetch` với `url: "http://localhost:5000/api/challenges/a10-ssrf-localhost/internal/metrics"`.
+2. Backend tự gọi tới chính mình qua `localhost`, nhận nội dung JSON từ `/internal/metrics` và trả về trong `bodyPreview` kèm flag.
+
+**Minh chứng:**
+
+![A10-1 - Hình 1](./docs/images/poc/a10-1_01.png)
+
+*Giải thích (Bước 1 — Chuẩn bị payload SSRF trỏ về `localhost`):* Mở bài **SSRF tới endpoint nội bộ chỉ cho loopback**, soạn body JSON cho `POST /api/challenges/a10-ssrf-localhost/fetch` với `url` trỏ tới `http://localhost:5000/api/challenges/a10-ssrf-localhost/internal/metrics`.
+
+![A10-1 - Hình 2](./docs/images/poc/a10-1_02.png)
+
+*Giải thích (Bước 2 — Đọc dữ liệu từ endpoint nội bộ):* Gửi request → backend tự fetch chính `/internal/metrics` với IP nguồn loopback, trả `status: 200` cùng `internalMetrics` và `FLAG{a10_ssrf_to_localhost_internal_endpoint}` trong `bodyPreview`.
+
+**Khắc phục:** Không cho phép `fetch` tới dải IP loopback/private/link-local (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`); ưu tiên dùng allowlist domain cụ thể và kiểm tra IP sau khi resolve DNS.
+
+---
+
+### A10-2: SSRF — Với tới service nội bộ qua tính năng tải ảnh
+
+**Mã nguồn:** [`a10-ssrf.js`](./backend/src/routes/a10-ssrf.js)
+
+**Nguyên nhân:** `POST /fetch-image` nhận `url` từ người dùng và gửi HTTP request trực tiếp từ server backend mà không giới hạn đích đến. Vì backend nằm chung mạng nội bộ Docker với `internal-service` (service này không mở port ra host), kẻ tấn công có thể mượn backend làm cầu nối để truy cập `http://internal-service:9090`.
+
+**Khai thác:**
+1. Kiểm tra hành vi gốc với một URL công khai (`https://example.com`).
+2. Gửi `POST /fetch-image` với `url: "http://internal-service:9090/"` để thăm dò service nội bộ (gợi ý endpoint `/secret`).
+3. Gửi `POST /fetch-image` với `url: "http://internal-service:9090/secret"` để lấy flag.
+
+**Minh chứng:**
+
+![A10-2 - Hình 1](./docs/images/poc/a10-2_01.png)
+
+*Giải thích (Bước 1 — Mở bài lab & kiểm tra hành vi tải URL):* Mở bài **SSRF — Với tới service nội bộ qua tính năng tải ảnh**, chuẩn bị `POST /api/challenges/a10-ssrf-fetch-image/fetch-image` với URL mẫu `https://example.com`.
+
+![A10-2 - Hình 2](./docs/images/poc/a10-2_02.png)
+
+*Giải thích (Bước 2 — Thăm dò service nội bộ trong mạng Docker):* Gửi `url: "http://internal-service:9090/"` → backend kết nối thành công tới `internal-admin-service` (không mở port ra ngoài), trả về gợi ý thử `GET /secret`.
+
+![A10-2 - Hình 3](./docs/images/poc/a10-2_03.png)
+
+*Giải thích (Bước 3 — Truy cập `/secret` lấy flag qua SSRF):* Đổi `url` thành `http://internal-service:9090/secret` → backend fetch nội dung bí mật của `internal-service` và trả về `FLAG{a10_ssrf_reached_internal_service}`.
+
+**Khắc phục:** Chỉ cho phép tải tài nguyên từ allowlist domain/CDN tin cậy; chặn toàn bộ tên host nội bộ và dải IP private/Docker network; cô lập outbound traffic của service tải ảnh bằng egress firewall.
+
+---
+
+### A10-3: Vượt denylist SSRF bằng biến thể địa chỉ IP
+
+**Mã nguồn:** [`a10-ssrf-filter-bypass.js`](./backend/src/routes/a10-ssrf-filter-bypass.js)
+
+**Nguyên nhân:** `POST /fetch-safe` cố gắng chặn SSRF bằng **denylist chuỗi** (`"localhost"`, `"127.0.0.1"`, `"internal-service"`). Cách kiểm tra theo chuỗi này dễ bị qua mặt vì nhiều địa chỉ/biểu diễn khác vẫn trỏ về loopback trên máy cục bộ như `0.0.0.0`, `127.0.0.2` (thuộc `127.0.0.0/8`), dạng số nguyên hoặc IPv6 `[::1]`.
+
+**Khai thác:**
+1. Gửi `POST /fetch-safe` với `url: "http://127.0.0.1:5000/api/challenges/a10-ssrf-filter-bypass/internal/admin"` → bị chặn `403`.
+2. Đổi host thành `0.0.0.0` (`http://0.0.0.0:5000/api/challenges/a10-ssrf-filter-bypass/internal/admin`) để vượt qua denylist chuỗi và truy cập `/internal/admin` lấy flag.
+
+**Minh chứng:**
+
+![A10-3 - Hình 1](./docs/images/poc/a10-3_01.png)
+
+*Giải thích (Bước 1 — Mở bài lab bypass denylist SSRF):* Mở bài **Vượt denylist SSRF bằng biến thể địa chỉ IP**, xác định endpoint `/fetch-safe` đang lọc chuỗi `"localhost"`, `"127.0.0.1"`, `"internal-service"`.
+
+![A10-3 - Hình 2](./docs/images/poc/a10-3_02.png)
+
+*Giải thích (Bước 2 — Kiểm chứng bộ lọc chặn `127.0.0.1`):* Gửi `POST /fetch-safe` với `url: "http://127.0.0.1:5000/.../internal/admin"` → bị từ chối `403` với thông báo `Blocked host "127.0.0.1" (SSRF denylist)`.
+
+![A10-3 - Hình 3](./docs/images/poc/a10-3_03.png)
+
+*Giải thích (Bước 3 — Bypass denylist bằng `0.0.0.0`):* Thay `127.0.0.1` bằng `0.0.0.0` (`http://0.0.0.0:5000/.../internal/admin`) → vượt qua kiểm tra chuỗi, kết nối tới `/internal/admin` và nhận `FLAG{a10_denylist_bypass_via_ip_obfuscation}`.
+
+**Khắc phục:** Không dùng denylist chuỗi; phân giải DNS sang IP chuẩn hoá (IPv4/IPv6) rồi kiểm tra bằng CIDR allowlist/blocklist (`0.0.0.0/8`, `127.0.0.0/8`, RFC1918, link-local, loopback IPv6) trước khi kết nối và tắt HTTP redirect tự động.
+
+---
+
 ## Tổng kết bài học
 
 | Nhóm | Bài học chính |
@@ -965,3 +1052,4 @@ print(c.hex())
 | A07 | Giới hạn số lần đăng nhập sai & dùng mật khẩu mạnh/MFA; sinh token reset bằng CSPRNG ngẫu nhiên; luôn rotate session ID sau khi đăng nhập. |
 | A08 | Luôn xác minh chữ ký bằng khoá bí mật phía server (không nhận key từ client); không deserialize dữ liệu không tin cậy bằng thư viện thực thi code (`node-serialize`). |
 | A09 | Lọc ký tự xuống dòng khi ghi log (dùng structured JSON logging); ghi log + cảnh báo sự kiện xác thực và tương quan log qua SIEM để phát hiện xâm nhập kịp thời. |
+| A10 | Dùng allowlist cho URL/domain đích; phân giải DNS và chặn toàn bộ IP loopback/private/link-local (`0.0.0.0/8`, `127.0.0.0/8`, RFC1918) thay vì denylist chuỗi. |
