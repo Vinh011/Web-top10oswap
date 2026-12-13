@@ -4,6 +4,8 @@ VulnLab là một ứng dụng web **cố tình chứa lỗ hổng bảo mật**
 OWASP Top 10 (2021), được xây dựng để chạy **hoàn toàn cục bộ (local) qua Docker**. Dự án phục vụ
 cho việc tự học và thực hành bảo mật — không dùng cho môi trường production và không triển khai công khai.
 
+![Giao diện VulnLab — OWASP Top 10 Security Lab](./docs/images/dashboard_preview.jpg)
+
 ---
 
 ## Lưu ý
