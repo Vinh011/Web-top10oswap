@@ -45,7 +45,7 @@ reset.sh / Makefile Đặt lại DB và trạng thái trong bộ nhớ của cá
 docker compose up -d --build
 ```
 
-Sau đó mở **http://localhost:5173** trên trình duyệt. Backend API chạy tại
+Sau đó mở **http://localhost:3000** trên trình duyệt. Backend API chạy tại
 `http://localhost:5000` và cơ sở dữ liệu có thể truy cập tại `127.0.0.1:5432` nếu bạn muốn kiểm tra
 bằng DB client (user/pass/db mặc định là `vulnlab` / `vulnlab_password` / `vulnlab` — xem thêm
 trong `.env.example`).
