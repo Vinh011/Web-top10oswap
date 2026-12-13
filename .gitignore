@@ -14,3 +14,4 @@ db_data/
 # Bao cao word & ban PDF trung o thu muc goc
 *.docx
 /Bao_Cao_Do_An_VulnLab_OWASP_Top10.pdf
+.next/

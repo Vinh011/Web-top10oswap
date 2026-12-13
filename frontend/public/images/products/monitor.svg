@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ECFDF5"/>
+      <stop offset="1" stop-color="#D1FAE5"/>
+    </linearGradient>
+    <linearGradient id="display" x1="140" y1="100" x2="660" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="0.55" stop-color="#065F46"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" rx="32" fill="url(#bg)"/>
+  <ellipse cx="400" cy="505" rx="175" ry="18" fill="#065F46" opacity="0.2"/>
+  <rect x="130" y="95" width="540" height="325" rx="18" fill="#1E293B"/>
+  <rect x="146" y="111" width="508" height="293" rx="10" fill="url(#display)"/>
+  <rect x="180" y="150" width="200" height="120" rx="14" fill="#FFFFFF" opacity="0.12"/>
+  <rect x="405" y="150" width="215" height="54" rx="12" fill="#FFFFFF" opacity="0.18"/>
+  <rect x="405" y="216" width="215" height="54" rx="12" fill="#34D399" opacity="0.28"/>
+  <rect x="180" y="292" width="440" height="72" rx="14" fill="#FFFFFF" opacity="0.1"/>
+  <rect x="372" y="420" width="56" height="62" fill="#94A3B8"/>
+  <rect x="285" y="476" width="230" height="18" rx="9" fill="#CBD5E1"/>
+</svg>

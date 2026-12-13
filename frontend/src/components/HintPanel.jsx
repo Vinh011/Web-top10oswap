@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 
 export default function HintPanel({ hints }) {
@@ -10,7 +12,7 @@ export default function HintPanel({ hints }) {
       <h3 className="font-mono text-sm text-cyber-yellow mb-2">💡 Gợi ý</h3>
       <div className="flex flex-col gap-2">
         {hints.slice(0, revealed).map((h, i) => (
-          <div key={i} className="text-sm text-slate-300 bg-cyber-panel2/60 border border-cyber-border rounded-md px-3 py-2">
+          <div key={i} className="text-sm text-slate-700 dark:text-slate-300 bg-cyber-panel2/60 border border-cyber-border rounded-md px-3 py-2">
             <span className="text-cyber-yellow font-mono mr-1">#{i + 1}</span>
             {h}
           </div>

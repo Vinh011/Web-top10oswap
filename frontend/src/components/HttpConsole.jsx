@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { api } from '../api/client.js';
 
@@ -85,7 +87,7 @@ export default function HttpConsole({ challenge, onFlagFound }) {
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
-            className="bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-1.5 text-sm font-mono text-slate-200 focus:outline-none focus:border-cyber-cyan"
+            className="bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-1.5 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyber-cyan"
           >
             {METHODS.map((m) => (
               <option key={m} value={m}>
@@ -97,26 +99,26 @@ export default function HttpConsole({ challenge, onFlagFound }) {
             value={path}
             onChange={(e) => setPath(e.target.value)}
             placeholder="/api/challenges/.../login"
-            className="flex-1 min-w-0 bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-1.5 text-sm font-mono text-slate-200 focus:outline-none focus:border-cyber-cyan"
+            className="flex-1 min-w-0 bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-1.5 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyber-cyan"
           />
         </div>
         <p className="text-[11px] text-slate-500 font-mono break-all">{api.base}{path}</p>
 
         <div>
-          <label className="text-xs text-slate-400 font-mono">Body (JSON)</label>
+          <label className="text-xs text-slate-600 dark:text-slate-400 font-mono">Body (JSON)</label>
           <textarea
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
             rows={8}
             spellCheck={false}
-            className="mt-1 w-full bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyber-cyan scrollbar-thin resize-y"
+            className="mt-1 w-full bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyber-cyan scrollbar-thin resize-y"
           />
         </div>
 
         <button
           type="button"
           onClick={() => setShowHeaders((s) => !s)}
-          className="text-xs text-slate-400 hover:text-cyber-cyan font-mono text-left"
+          className="text-xs text-slate-600 dark:text-slate-400 hover:text-cyber-cyan font-mono text-left"
         >
           {showHeaders ? '▾' : '▸'} Custom headers (Authorization, X-Actor-Id, ...)
         </button>
@@ -127,7 +129,7 @@ export default function HttpConsole({ challenge, onFlagFound }) {
             rows={4}
             placeholder='{"Authorization": "Bearer ..."}'
             spellCheck={false}
-            className="w-full bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyber-cyan scrollbar-thin resize-y"
+            className="w-full bg-cyber-panel2 border border-cyber-border rounded-md px-2 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyber-cyan scrollbar-thin resize-y"
           />
         )}
         {headerError && <p className="text-xs text-cyber-red">{headerError}</p>}
@@ -143,14 +145,14 @@ export default function HttpConsole({ challenge, onFlagFound }) {
 
         {challenge.examplePayloads?.length > 0 && (
           <div className="pt-2 border-t border-cyber-border">
-            <p className="text-xs text-slate-400 font-mono mb-2">Payload mẫu:</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-mono mb-2">Payload mẫu:</p>
             <div className="flex flex-col gap-1.5">
               {challenge.examplePayloads.map((p, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => applyPayload(p)}
-                  className="text-left text-xs font-mono px-2 py-1.5 rounded-md bg-cyber-panel2 border border-cyber-border hover:border-cyber-purple/50 hover:text-cyber-purple text-slate-300 transition-colors"
+                  className="text-left text-xs font-mono px-2 py-1.5 rounded-md bg-cyber-panel2 border border-cyber-border hover:border-cyber-purple/50 hover:text-cyber-purple text-slate-700 dark:text-slate-300 transition-colors"
                 >
                   {p.label}
                 </button>
@@ -171,8 +173,8 @@ export default function HttpConsole({ challenge, onFlagFound }) {
             <div key={entry.id} className="rounded-lg border border-cyber-border bg-cyber-panel2/60 p-3 font-mono text-xs">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="px-1.5 py-0.5 rounded bg-slate-700/40 text-slate-300">{entry.method}</span>
-                  <span className="text-slate-400 break-all">{entry.path}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 dark:bg-slate-700/40 dark:text-slate-300">{entry.method}</span>
+                  <span className="text-slate-600 dark:text-slate-400 break-all">{entry.path}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-1.5 py-0.5 rounded border ${statusColor(entry)}`}>
@@ -196,7 +198,7 @@ export default function HttpConsole({ challenge, onFlagFound }) {
                 </div>
               )}
 
-              <pre className="mt-2 whitespace-pre-wrap break-all text-slate-300 max-h-64 overflow-y-auto scrollbar-thin">
+              <pre className="mt-2 whitespace-pre-wrap break-all text-slate-800 dark:text-slate-300 max-h-64 overflow-y-auto scrollbar-thin">
 {typeof entry.body === 'string' ? entry.body : JSON.stringify(entry.body, null, 2)}
               </pre>
             </div>

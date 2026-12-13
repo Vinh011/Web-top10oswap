@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
 import { useProgress } from '../context/ProgressContext.jsx';
@@ -41,7 +43,7 @@ export default function FlagSubmit({ challengeId, prefill }) {
             setStatus(null);
           }}
           placeholder="FLAG{...}"
-          className="flex-1 min-w-0 bg-cyber-panel2 border border-cyber-border rounded-md px-3 py-2 text-sm font-mono text-slate-200 focus:outline-none focus:border-cyber-green"
+          className="flex-1 min-w-0 bg-cyber-panel2 border border-cyber-border rounded-md px-3 py-2 text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyber-green"
         />
         <button
           type="submit"

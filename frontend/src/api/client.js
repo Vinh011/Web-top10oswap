@@ -1,4 +1,4 @@
-export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000';
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:5000';
 
 // Generic request helper used by the in-app HTTP console. Deliberately thin
 // and permissive (it will send whatever method/path/body/headers the

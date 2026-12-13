@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 
 export default function SolutionPanel({ solution }) {
@@ -15,7 +17,7 @@ export default function SolutionPanel({ solution }) {
           {open ? 'Ẩn lời giải' : 'Xem lời giải'}
         </button>
       </div>
-      {open && <p className="mt-3 text-sm text-slate-300 leading-relaxed whitespace-pre-line">{solution}</p>}
+      {open && <p className="mt-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{solution}</p>}
     </div>
   );
 }

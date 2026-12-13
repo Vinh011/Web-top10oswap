@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import Link from 'next/link';
 import DifficultyBadge from './DifficultyBadge.jsx';
 
 const ICONS = {
@@ -17,11 +19,11 @@ const ICONS = {
 export default function ChallengeCard({ challenge, completed }) {
   return (
     <Link
-      to={`/challenge/${challenge.id}`}
+      href={`/challenge/${challenge.id}`}
       className="group glass relative rounded-xl p-4 border border-cyber-border hover:border-cyber-cyan/50 hover:shadow-neon transition-all flex flex-col gap-3"
     >
       {completed && (
-        <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-cyber-green text-cyber-bg text-xs font-bold flex items-center justify-center shadow-neon">
+        <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-cyber-green text-white dark:text-cyber-bg text-xs font-bold flex items-center justify-center shadow-neon">
           ✓
         </span>
       )}
@@ -32,10 +34,10 @@ export default function ChallengeCard({ challenge, completed }) {
         </span>
       </div>
       <div>
-        <h3 className="font-semibold text-slate-100 group-hover:text-cyber-cyan transition-colors leading-snug">
+        <h3 className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-cyber-cyan transition-colors leading-snug">
           {challenge.title}
         </h3>
-        <p className="text-xs text-slate-400 mt-1 line-clamp-2">{challenge.shortDesc}</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">{challenge.shortDesc}</p>
       </div>
       <div className="mt-auto flex items-center justify-between">
         <DifficultyBadge difficulty={challenge.difficulty} />
