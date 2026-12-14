@@ -97,15 +97,6 @@ export default function CommandPalette() {
         action: () => go('/'),
       },
       {
-        id: 'nav-shop',
-        group: 'Điều hướng nhanh',
-        title: 'NovaTech Store (A01 Live Shop)',
-        subtitle: 'Website bán hàng tích hợp 4 lỗ hổng Broken Access Control',
-        badge: '/shop',
-        icon: 'shop',
-        action: () => go('/shop'),
-      },
-      {
         id: 'nav-theory',
         group: 'Điều hướng nhanh',
         title: 'Học lý thuyết OWASP Top 10:2021',
@@ -249,7 +240,7 @@ export default function CommandPalette() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Tìm nhanh A01–A10, IDOR, SQLi, SSRF, NovaTech Store..."
+                placeholder="Tìm nhanh A01–A10, IDOR, SQLi, SSRF, Mass Assignment..."
                 className="w-full bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
               <button

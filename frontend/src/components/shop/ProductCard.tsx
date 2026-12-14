@@ -31,10 +31,10 @@ export default function ProductCard({
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.45, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -4 }}
-      className="shop-glass group flex flex-col overflow-hidden rounded-2xl transition-shadow hover:shadow-xl hover:shadow-emerald-500/10"
+      transition={{ duration: 0.36, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
+      className="h-full"
     >
+      <div className="card-lift shop-glass group flex h-full flex-col overflow-hidden rounded-2xl hover:border-emerald-500/35">
       <Link
         href={`/shop/products/${product.slug}`}
         className="relative block aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-900/90"
@@ -110,6 +110,7 @@ export default function ProductCard({
             )}
           </motion.button>
         </div>
+      </div>
       </div>
     </motion.div>
   );

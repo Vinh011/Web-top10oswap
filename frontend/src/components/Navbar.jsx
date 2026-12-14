@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Shield, Sun, Moon, CheckCircle2, User, Search } from 'lucide-react';
+import { Shield, Sun, Moon, CheckCircle2, Search } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { CHALLENGES } from '../data/challenges.js';
@@ -51,9 +51,6 @@ export default function Navbar() {
               <Link href="/" className={navLinkClass('/', true)}>
                 Dashboard
               </Link>
-              <Link href="/shop" className={navLinkClass('/shop')}>
-                A01 Store
-              </Link>
               <Link href="/theory" className={navLinkClass('/theory')}>
                 Theory
               </Link>
@@ -95,14 +92,6 @@ export default function Navbar() {
               </div>
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
             </div>
-
-            <Link
-              href="/shop/account"
-              title="Tài khoản NovaTech Store"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200/90 bg-zinc-100/70 text-zinc-600 transition hover:border-emerald-500/40 hover:text-emerald-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:text-emerald-400"
-            >
-              <User className="h-4 w-4" />
-            </Link>
           </div>
         </div>
       </header>

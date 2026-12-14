@@ -303,9 +303,11 @@ export default function DashboardPage() {
   }, [activeCategoryObj, activeCategoryChallenges, allActiveCategoryChallenges, completed]);
 
   function handleCardMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    const spotlight = e.currentTarget.querySelector<HTMLDivElement>('[data-spotlight]');
+    if (!spotlight) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    spotlight.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    spotlight.style.setProperty('--my', `${e.clientY - rect.top}px`);
   }
 
   return (
@@ -385,36 +387,39 @@ export default function DashboardPage() {
             return (
               <motion.div
                 key={cat.code}
-                role="button"
-                tabIndex={0}
-                onMouseMove={handleCardMouseMove}
-                onClick={() => setSelectedCategory(cat.code)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedCategory(cat.code);
-                  }
-                }}
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: isDimmed ? 0.45 : 1, y: 0 }}
                 transition={{
-                  duration: 0.42,
-                  delay: idx * 0.035,
+                  duration: 0.36,
+                  delay: idx * 0.03,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                whileHover={{ y: -3 }}
-                className={`${meta.spanClass} group relative flex min-h-[172px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-5 text-left backdrop-blur-xl transition-all ${
-                  isFeaturedA01
-                    ? 'border-emerald-500/45 bg-gradient-to-br from-emerald-500/12 via-white/90 to-white/95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_0_36px_rgba(16,185,129,0.12)] hover:border-emerald-400/80 dark:from-emerald-950/55 dark:via-[#0b0e0f]/90 dark:to-[#0a0a0d]/95'
-                    : isSelected
-                      ? 'border-indigo-500/60 bg-white/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),0_0_28px_rgba(99,102,241,0.18)] dark:bg-[#0e0e13]/90'
-                      : 'border-zinc-200/90 bg-white/80 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.75)] hover:border-zinc-300 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.025] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.075)] dark:hover:border-white/[0.18] dark:hover:bg-white/[0.045]'
-                }`}
+                className={meta.spanClass}
               >
-                {/* Mouse-tracking radial spotlight glow */}
                 <div
+                  role="button"
+                  tabIndex={0}
+                  onMouseMove={handleCardMouseMove}
+                  onClick={() => setSelectedCategory(cat.code)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedCategory(cat.code);
+                    }
+                  }}
+                  className={`card-lift group relative flex h-full min-h-[172px] cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-5 text-left backdrop-blur-md ${
+                    isFeaturedA01
+                      ? 'border-emerald-500/45 bg-gradient-to-br from-emerald-500/12 via-white/90 to-white/95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_0_36px_rgba(16,185,129,0.12)] hover:border-emerald-400/80 dark:from-emerald-950/55 dark:via-[#0b0e0f]/90 dark:to-[#0a0a0d]/95'
+                      : isSelected
+                        ? 'border-indigo-500/60 bg-white/90 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),0_0_28px_rgba(99,102,241,0.18)] dark:bg-[#0e0e13]/90'
+                        : 'border-zinc-200/90 bg-white/80 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.75)] hover:border-zinc-300 hover:bg-white dark:border-white/[0.09] dark:bg-white/[0.025] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.075)] dark:hover:border-white/[0.18] dark:hover:bg-white/[0.045]'
+                  }`}
+                >
+                {/* Mouse-tracking radial spotlight glow (isolated leaf layer for 60fps) */}
+                <div
+                  data-spotlight
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
                   style={{
                     background: isFeaturedA01
                       ? 'radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(52, 211, 153, 0.16), transparent 70%)'
@@ -499,9 +504,10 @@ export default function DashboardPage() {
                     })}
                   </div>
 
-                  <span className="font-mono text-[11px] text-zinc-400 opacity-0 transition group-hover:opacity-100 dark:text-zinc-500">
+                  <span className="font-mono text-[11px] text-zinc-400 opacity-0 transition-opacity duration-150 group-hover:opacity-100 dark:text-zinc-500">
                     Xem mục tiêu →
                   </span>
+                </div>
                 </div>
               </motion.div>
             );
